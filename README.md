@@ -195,10 +195,10 @@ Perfect for accessing files from anywhere and automatic cloud backup.
 The easiest way — creates a GitHub repo and sets up your local folder in one step:
 
 ```bash
-# Create repo on GitHub, initialize local folder, and connect them
+# Create private repo on GitHub, initialize local folder, and connect them
 ghb createrepo my-documents
 
-# Start watching
+# Start watching a folder (auto-commit + push)
 ghb autocommit my-documents
 ```
 
@@ -237,7 +237,7 @@ If you prefer not to install GitHub CLI, you can create the repository manually:
    git remote add origin "https://github.com/username/repo-name"
    ```
 
-5. **Start watching**:
+5. **Start watching (auto-commit + push)**:
    ```bash
    ghb autocommit "C:\Users\YourName\Documents"
    ```
