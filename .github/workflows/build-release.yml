@@ -1,0 +1,163 @@
+name: Build & Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g. 1.0.0)"
+        required: true
+        type: string
+
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Windows Binary
+    runs-on: windows-latest  # WindowsDesktop.App.WindowsForms requires Windows
+    permissions:
+      contents: write
+
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_NOLOGO: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+    steps:
+      - name: Checkout repository (with full history)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # Full history needed for changelog
+          submodules: recursive
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: "**/ghb.csproj"
+
+      - name: Determine version (manual dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        shell: bash
+        run: |
+          TAG="v${{ github.event.inputs.version }}"
+          echo "TAG=$TAG" >> $GITHUB_ENV
+          echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_ENV
+
+      - name: Determine version (tag push)
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        run: |
+          TAG="${{ github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "TAG=$TAG" >> $GITHUB_ENV
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+
+      - name: Restore dependencies
+        run: dotnet restore --no-cache
+
+      - name: Build solution
+        run: dotnet build -c Release --no-restore --no-incremental
+
+      - name: Publish self-contained executable
+        run: |
+          dotnet publish ghb/ghb.csproj -c Release `
+            --self-contained true `
+            -r win-x64 `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Generate changelog
+        id: changelog
+        shell: bash
+        run: |
+          # Get the previous tag for comparison
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD~1 2>/dev/null || echo "")
+
+          if [ -z "$PREV_TAG" ]; then
+            # First release - get all commits
+            echo "## What's Changed" > CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            git log --pretty=format:"* %s by @%an in %h" --no-merges >> CHANGELOG.md
+          else
+            # Get commits since previous tag
+            echo "## What's Changed" > CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${{ env.TAG }}" >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "### Commits" >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            git log ${PREV_TAG}..HEAD --pretty=format:"* %s by @%an in %h" --no-merges >> CHANGELOG.md
+          fi
+
+          echo "" >> CHANGELOG.md
+          echo "### SHA256 Checksums" >> CHANGELOG.md
+          echo "\`\`\`" >> CHANGELOG.md
+
+          # Show the changelog for debugging
+          cat CHANGELOG.md
+
+      - name: Create release artifacts
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist"
+
+          # 1. Framework-dependent build (from bin folder)
+          $binPath = Resolve-Path "./bin"
+          $frameworkZip = "dist/ghb-${{ env.VERSION }}-framework-dependent.zip"
+          Compress-Archive -Path "$binPath\*" -DestinationPath $frameworkZip -Force
+          Write-Host "Created framework-dependent zip: $frameworkZip"
+
+          # 2. Self-contained single-file executable (from publish folder)
+          $sourceExe = "./publish/ghb.exe"
+          $destExe = "dist/ghb-${{ env.VERSION }}-win-x64.exe"
+          if (Test-Path $sourceExe) {
+            Copy-Item $sourceExe $destExe
+            Write-Host "Copied self-contained executable: $destExe"
+          } else {
+            Write-Error "Publish output not found at $sourceExe"
+            exit 1
+          }
+
+          # 3. Also zip the self-contained executable for convenience
+          $selfContainedZip = "dist/ghb-${{ env.VERSION }}-win-x64-self-contained.zip"
+          Compress-Archive -Path $destExe -DestinationPath $selfContainedZip -Force
+          Write-Host "Created self-contained zip: $selfContainedZip"
+
+          # List artifacts
+          Get-ChildItem dist/
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          cd dist
+          sha256sum *.exe *.zip > checksums.txt
+          cat checksums.txt
+          cd ..
+          cat dist/checksums.txt >> CHANGELOG.md
+          echo "\`\`\`" >> CHANGELOG.md
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghb-${{ env.VERSION }}
+          path: dist/
+          retention-days: 30
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: "ghb ${{ env.VERSION }}"
+          body_path: CHANGELOG.md
+          draft: false
+          prerelease: ${{ contains(env.TAG, '-') || contains(env.TAG, 'alpha') || contains(env.TAG, 'beta') || contains(env.TAG, 'rc') }}
+          files: |
+            dist/*
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

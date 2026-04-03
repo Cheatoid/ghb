@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+        <LangVersion>latest</LangVersion>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <AssemblyName>ghb</AssemblyName>
+        <RootNamespace>ghb</RootNamespace>
+        <OutDir>$(MSBuildProjectDirectory)\..\bin\</OutDir>
+        <OutputPath>$(OutDir)</OutputPath>
+        <AppendConfigurationToOutputPath>false</AppendConfigurationToOutputPath>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+        <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+        <PublishDir>$(MSBuildProjectDirectory)\..\publish</PublishDir>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!--<PackageReference Include="LibGit2Sharp" Version="0.31.0" />-->
+        <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+    </ItemGroup>
+
+</Project>
