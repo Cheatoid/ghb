@@ -42,24 +42,24 @@ This guide will walk you through setting up Box Agent from scratch, even if you'
 
 ### What You'll Need
 
-1. **.NET SDK** (to build this application)
-2. **Git(Hub) Box Agent** (this application; a.k.a. **ghb**)
-3. **Git** (for version control)
+1. **[.NET SDK](https://dotnet.microsoft.com/download)** (to build this application)
+2. **[Git(Hub) Box Agent](https://github.com/Cheatoid/ghb/releases)** (this application; a.k.a. **ghb**)
+3. **[Git](https://git-scm.com/install/)** (for version control)
 4. **GitHub Account** (optional, for remote backup and sync)
-  - **GitHub CLI (gh)** (optional, for easy creation of GitHub repositories)
+  - **[GitHub CLI (`gh`)](https://cli.github.com/)** (recommended for easier creation of GitHub repositories - enables `ghb createrepo`)
 
 ### Step 1: Install Git
 
 #### Windows
 
-1. Download Git from [git-scm.com](https://git-scm.com/download/win)
+1. Download Git from [git-scm.com/download/win](https://git-scm.com/install/windows)
 2. Run the installer with default settings
 3. Open Command Prompt and verify installation:
    ```bash
    git --version
    ```
 
-#### GitHub CLI (Optional)
+#### GitHub CLI (Optional but Recommended)
 
 For easier creation of GitHub repositories directly from the tool:
 
@@ -95,7 +95,7 @@ gh auth login
    ```bash
    brew install git
    ```
-2. Or download from [git-scm.com](https://git-scm.com/download/mac)
+2. Or download from [git-scm.com](https://git-scm.com/install/mac)
 
 #### For Linux
 
@@ -118,11 +118,10 @@ GitHub provides free cloud storage for your repositories and allows you to:
 
 #### Creating a GitHub Account
 
-1. Go to [github.com](https://github.com)
-2. Click "Sign up" in the top-right corner
-3. Choose the free plan (perfect for personal use)
-4. Complete the registration process
-5. Verify your email address
+1. [Sign up for GitHub](https://github.com/signup)
+2. Choose the free plan (perfect for personal use)
+3. Complete the registration process
+4. Verify your email address
 
 #### Benefits of GitHub Free Plan
 
@@ -190,6 +189,24 @@ That's it! Your files are now being tracked and will sync automatically.
 #### Option B: GitHub Repository (Recommended)
 
 Perfect for accessing files from anywhere and automatic cloud backup.
+
+**Recommended: Use `ghb createrepo` (requires GitHub CLI)**
+
+The easiest way — creates a GitHub repo and sets up your local folder in one step:
+
+```bash
+# Create repo on GitHub, initialize local folder, and connect them
+ghb createrepo my-documents
+
+# Start watching
+ghb autocommit my-documents
+```
+
+See the `createrepo` command section for more options (public/private, descriptions, etc.).
+
+**Alternative: Manual setup via GitHub website**
+
+If you prefer not to install GitHub CLI, you can create the repository manually:
 
 1. **Create a new repository on GitHub**:
   - Go to [github.com](https://github.com) and log in
