@@ -265,10 +265,20 @@ jobs:
             PRERELEASE_ARGS+=(--prerelease)
           fi
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --draft=false --latest "${PRERELEASE_ARGS[@]}"
-          else
+          # Published releases are immutable: assets can't be added or replaced.
+          # Keep the release as a draft until assets are uploaded, then publish.
+          EXISTING=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo "missing")
+          if [ "$EXISTING" = "missing" ]; then
             gh release create "$TAG" \
+              --draft \
+              --title "ghb $VERSION" \
+              --notes-file CHANGELOG.md \
+              "${PRERELEASE_ARGS[@]}"
+          elif [ "$EXISTING" = "false" ]; then
+            # Already published (immutable) - recreate as draft so assets can be uploaded
+            gh release delete "$TAG" --yes
+            gh release create "$TAG" \
+              --draft \
               --title "ghb $VERSION" \
               --notes-file CHANGELOG.md \
               "${PRERELEASE_ARGS[@]}"
@@ -277,9 +287,15 @@ jobs:
           # Upload assets with retries; gh CLI is resumable and --clobber overwrites partial uploads
           for attempt in 1 2 3 4 5; do
             if gh release upload "$TAG" dist/* --clobber; then
-              exit 0
+              break
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "Upload failed after $attempt attempts"
+              exit 1
             fi
             echo "Upload attempt $attempt failed, retrying in $((attempt * 15))s..."
             sleep $((attempt * 15))
           done
-          exit 1
+
+          # Publish the release now that all assets are uploaded
+          gh release edit "$TAG" --draft=false --latest "${PRERELEASE_ARGS[@]}"
