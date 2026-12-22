@@ -192,7 +192,7 @@ Perfect for accessing files from anywhere and automatic cloud backup.
 
 **Recommended: Use `ghb createrepo` (requires GitHub CLI)**
 
-The easiest way — creates a GitHub repo and sets up your local folder in one step:
+The easiest way - creates a GitHub repo and sets up your local folder in one step:
 
 ```bash
 # Create private repo on GitHub, initialize local folder, and connect them
@@ -611,7 +611,7 @@ ghb autocommit
 
 ## Requirements
 
-- .NET 10.0
+- .NET 11.0
 - Windows (uses Windows FileSystemWatcher API)
 - Git (for version control)
 - GitHub CLI (optional, for creating GitHub repositories with `ghb createrepo`)

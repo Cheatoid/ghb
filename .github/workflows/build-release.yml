@@ -15,6 +15,11 @@ on:
 permissions:
   contents: write
 
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
 jobs:
   build:
     name: Build Windows Binary
@@ -22,22 +27,17 @@ jobs:
     permissions:
       contents: write
 
-    env:
-      DOTNET_CLI_TELEMETRY_OPTOUT: true
-      DOTNET_NOLOGO: true
-      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
-
     steps:
       - name: Checkout repository (with full history)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0  # Full history needed for changelog
           submodules: recursive
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
           cache: true
           cache-dependency-path: "**/ghb.csproj"
 
@@ -103,7 +103,7 @@ jobs:
           cat CHANGELOG.md
 
       - name: Create release artifacts
-        shell: powershell
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "dist"
 
@@ -150,7 +150,7 @@ jobs:
           retention-days: 30
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
           name: "ghb ${{ env.VERSION }}"
