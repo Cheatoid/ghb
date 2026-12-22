@@ -22,7 +22,7 @@ internal sealed class InitCommand : Command
 
     SetAction(parseResult =>
     {
-      var path = parseResult.GetValue(_pathArg);
+      var path = parseResult.GetValue(_pathArg) ?? ".";
       var gitService = new SimpleGitService(path);
       if (gitService.IsGitRepository())
       {
@@ -59,8 +59,8 @@ internal sealed class CloneCommand : Command
 
     SetAction(parseResult =>
     {
-      var url = parseResult.GetValue(_urlArg);
-      var path = parseResult.GetValue(_pathArg);
+      var url = parseResult.GetValue(_urlArg) ?? string.Empty;
+      var path = parseResult.GetValue(_pathArg) ?? string.Empty;
       var clonePath = string.IsNullOrEmpty(path)
         ? Path.GetFileNameWithoutExtension(url)?.Replace(".git", "") ?? url
         : path;
@@ -100,9 +100,9 @@ internal sealed class CreateRepoCommand : Command
 
     SetAction(parseResult =>
     {
-      var name = parseResult.GetValue(_nameArg);
+      var name = parseResult.GetValue(_nameArg) ?? string.Empty;
       var isPublic = parseResult.GetValue(_publicOpt);
-      var description = parseResult.GetValue(_descOpt);
+      var description = parseResult.GetValue(_descOpt) ?? string.Empty;
 
       var repoPath = Path.Combine(Directory.GetCurrentDirectory(), name);
       var folderExists = Directory.Exists(repoPath);
@@ -162,7 +162,7 @@ internal sealed class AutoCommitCommand : Command
 
     SetAction(async parseResult =>
     {
-      var path = parseResult.GetValue(_pathArg);
+      var path = parseResult.GetValue(_pathArg) ?? ".";
       await AutoCommitAndPushAsync(path);
     });
   }
@@ -222,7 +222,7 @@ internal sealed class AutoCommitCommand : Command
     var watchPath = Path.GetFullPath(path);
     var watcher = new FileSystemWatcher(watchPath);
     var isProcessing = false;
-    var lastFileHash = string.Empty;
+    string? lastFileHash = string.Empty;
     var isRunning = true;
 
     watcher.IncludeSubdirectories = true;
@@ -259,7 +259,7 @@ internal sealed class AutoCommitCommand : Command
     Console.WriteLine($"[DEBUG] {message}");
   }
 
-  private static void OnFileChanged(FileSystemEventArgs e, SimpleGitService gitService, ref bool isProcessing, ref string lastFileHash, string watchPath)
+  private static void OnFileChanged(FileSystemEventArgs e, SimpleGitService gitService, ref bool isProcessing, ref string? lastFileHash, string watchPath)
   {
     if (e.FullPath.Contains(".git") || e.FullPath.EndsWith(".tmp") || e.FullPath.EndsWith(".temp"))
       return;
@@ -390,7 +390,7 @@ internal sealed class WatchCommand : Command
 
     SetAction(parseResult =>
     {
-      var path = parseResult.GetValue(_pathArg);
+      var path = parseResult.GetValue(_pathArg) ?? ".";
       var agent = new SimpleBoxAgent(path);
       Console.CancelKeyPress += (s, e) =>
       {
@@ -419,7 +419,7 @@ internal sealed class MonitorCommand : Command
 
     SetAction(async parseResult =>
     {
-      var path = parseResult.GetValue(_pathArg);
+      var path = parseResult.GetValue(_pathArg) ?? ".";
       var gitService = new SimpleGitService(path);
 
       if (!gitService.IsGitRepository())
@@ -472,7 +472,7 @@ internal sealed class StatusCommand : Command
 
     SetAction(parseResult =>
     {
-      var path = parseResult.GetValue(_pathArg);
+      var path = parseResult.GetValue(_pathArg) ?? ".";
       var statusService = new SimpleGitService(path);
       if (!statusService.IsGitRepository())
       {
@@ -516,7 +516,7 @@ internal sealed class ListCommand : Command
 
     SetAction(parseResult =>
     {
-      var path = parseResult.GetValue(_pathArg);
+      var path = parseResult.GetValue(_pathArg) ?? ".";
       var listService = new SimpleGitService(path);
       if (!listService.IsGitRepository())
       {
@@ -545,7 +545,7 @@ internal sealed class SyncCommand : Command
 
     SetAction(parseResult =>
     {
-      var path = parseResult.GetValue(_pathArg);
+      var path = parseResult.GetValue(_pathArg) ?? ".";
       var syncService = new SimpleGitService(path);
       if (!syncService.IsGitRepository())
       {

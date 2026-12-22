@@ -17,7 +17,6 @@ public sealed class BoxAgent : IDisposable
   private bool _autoPush;
   private volatile bool _isWatching;
   private volatile bool _disposed = false;
-  private CancellationTokenSource? _cancellationTokenSource;
 
   public BoxAgent(string watchPath, bool autoPush = true)
   {
@@ -120,7 +119,6 @@ public sealed class BoxAgent : IDisposable
         return;
 
       _isWatching = false;
-      _cancellationTokenSource?.Cancel();
       _fileWatcher?.Stop();
       Console.WriteLine("🛑 Box Agent stopped.");
     }
