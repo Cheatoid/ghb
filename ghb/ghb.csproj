@@ -18,10 +18,14 @@
         <PublishDir>$(MSBuildProjectDirectory)\..\publish</PublishDir>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <DebugType>none</DebugType>
+        <DebugSymbols>false</DebugSymbols>
+    </PropertyGroup>
+
     <ItemGroup>
         <!--<PackageReference Include="LibGit2Sharp" Version="0.31.0" />-->
         <PackageReference Include="System.CommandLine" Version="3.0.1" />
     </ItemGroup>
-
 
 </Project>
