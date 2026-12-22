@@ -1,32 +1,11 @@
 using System;
 using System.Runtime.Versioning;
-using System.Windows.Forms;
 
 namespace ghb;
 
 [SupportedOSPlatform("windows")]
 public static class WindowsPlatformService
 {
-  [STAThread]
-  public static void InitializeWindowsApplication()
-  {
-    // Check if running in Windows Terminal and enable advanced features
-    if (WindowsTerminalService.IsWindowsTerminal())
-    {
-      WindowsTerminalService.EnableVirtualTerminalProcessing();
-      WindowsTerminalService.SetTerminalTheme(true); // Dark mode by default
-    }
-
-    Application.EnableVisualStyles();
-    Application.SetCompatibleTextRenderingDefault(false);
-  }
-
-  [STAThread]
-  public static void RunWindowsMessageLoop()
-  {
-    Application.Run();
-  }
-
   public static void BringWindowToForeground()
   {
     try

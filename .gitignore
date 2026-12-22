@@ -217,6 +217,7 @@ DocProject/Help/html
 
 # Click-Once directory
 publish/
+publish-linux/
 
 # Publish Web Output
 *.[Pp]ublish.xml

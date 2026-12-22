@@ -23,8 +23,5 @@
         <PackageReference Include="System.CommandLine" Version="3.0.1" />
     </ItemGroup>
 
-    <ItemGroup>
-        <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
-    </ItemGroup>
 
 </Project>

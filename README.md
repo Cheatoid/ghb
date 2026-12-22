@@ -152,14 +152,14 @@ GitHub provides free cloud storage for your repositories and allows you to:
    dotnet run -- --help
    ```
 
-   **Note:** Remember to add `C:\path\to\gbh\bin` folder to your system's `PATH` environment variable - this would allow
+   **Note:** Remember to add the `bin` folder to your system's `PATH` environment variable - this would allow
    you to run `ghb` directly on command-line:
 
    On Windows, you can do this by using this command:
-  - `setx /M PATH "%PATH%;C:\path\to\gbh\bin"`
+  - `setx /M PATH "%PATH%;C:\path\to\ghb\bin"`
 
    On Unix, you can do this by using this command:
-  - `export PATH=$PATH:/path/to/gbh/bin`
+  - `export PATH=$PATH:/path/to/ghb/bin`
 
 ### Step 4: Set Up Your First Repository
 
@@ -354,13 +354,25 @@ Now that you're set up:
 
 ## Features
 
-- **File System Watching**: Uses Windows FileSystemWatcher API for efficient file change detection
+- **File System Watching**: Uses .NET `FileSystemWatcher` for efficient file change detection on Windows, macOS, and Linux
 - **Git Integration**: Automatic commits and pushes to keep files synchronized
 - **Command Line Interface**: Simple CLI for managing the watcher and repository
 - **Debounced Changes**: Prevents excessive commits during rapid file changes
 - **Smart Filtering**: Ignores temporary files and Git metadata
 
 ## Installation
+
+### Download a prebuilt binary
+
+Prebuilt self-contained binaries are available on the
+[Releases page](https://github.com/Cheatoid/ghb/releases):
+
+- `ghb-<version>-win-x64.exe` - Windows executable
+- `ghb-<version>-win-x64.zip` - Windows zip archive
+- `ghb-<version>-linux-x64.zip` - Linux x64 zip archive (executable bit preserved)
+- `ghb-<version>-framework-dependent.zip` - any OS, requires the .NET 11 runtime
+
+### Build from source
 
 1. Clone or download this project
 2. Build the application:
@@ -612,7 +624,7 @@ ghb autocommit
 ## Requirements
 
 - .NET 11.0
-- Windows (uses Windows FileSystemWatcher API)
+- Windows, macOS, or Linux
 - Git (for version control)
 - GitHub CLI (optional, for creating GitHub repositories with `ghb createrepo`)
 

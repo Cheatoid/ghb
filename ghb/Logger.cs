@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 
@@ -124,19 +123,6 @@ public static class Logger
         WriteToFile(logMessage);
       }
 
-      // Log to Windows Event Log for critical errors
-      if (level == LogLevel.Critical && OperatingSystem.IsWindows())
-      {
-        try
-        {
-          using var eventLog = new EventLog("Application") { Source = "GitDropboxAgent" };
-          eventLog.WriteEntry(message, EventLogEntryType.Error, 1001);
-        }
-        catch
-        {
-          // Ignore event logging failures
-        }
-      }
     }
   }
 
