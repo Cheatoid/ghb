@@ -9,15 +9,20 @@ namespace ghb;
 
 internal sealed class InitCommand : Command
 {
+  private readonly Argument<string> _pathArg;
+
   public InitCommand() : base("init", "Initialize git repository")
   {
-    var pathArg = new Argument<string>("path", () => ".")
+    _pathArg = new Argument<string>("path")
     {
-      Description = "Path to initialize repository"
+      Description = "Path to initialize repository",
+      DefaultValueFactory = _ => "."
     };
-    AddArgument(pathArg);
-    this.SetHandler((string path) =>
+    Add(_pathArg);
+
+    SetAction(parseResult =>
     {
+      var path = parseResult.GetValue(_pathArg);
       var gitService = new SimpleGitService(path);
       if (gitService.IsGitRepository())
       {
@@ -29,51 +34,76 @@ internal sealed class InitCommand : Command
         Console.WriteLine("Repository initialized");
       }
       return Task.CompletedTask;
-    }, pathArg);
+    });
   }
 }
 
 internal sealed class CloneCommand : Command
 {
+  private readonly Argument<string> _urlArg;
+  private readonly Argument<string> _pathArg;
+
   public CloneCommand() : base("clone", "Clone repository (recursive by default)")
   {
-    var urlArg = new Argument<string>("url")
+    _urlArg = new Argument<string>("url")
     {
       Description = "Repository URL to clone"
     };
-    var pathArg = new Argument<string>("path", () => "")
+    _pathArg = new Argument<string>("path")
     {
-      Description = "Destination path (default: repo name from URL)"
+      Description = "Destination path (default: repo name from URL)",
+      DefaultValueFactory = _ => ""
     };
-    AddArgument(urlArg);
-    AddArgument(pathArg);
-    this.SetHandler((string url, string path) =>
+    Add(_urlArg);
+    Add(_pathArg);
+
+    SetAction(parseResult =>
     {
+      var url = parseResult.GetValue(_urlArg);
+      var path = parseResult.GetValue(_pathArg);
       var clonePath = string.IsNullOrEmpty(path)
-        ? Path.GetFileNameWithoutExtension(url).Replace(".git", "")
+        ? Path.GetFileNameWithoutExtension(url)?.Replace(".git", "") ?? url
         : path;
       var cloneService = new SimpleGitService(clonePath);
       cloneService.Clone(url);
       return Task.CompletedTask;
-    }, urlArg, pathArg);
+    });
   }
 }
 
 internal sealed class CreateRepoCommand : Command
 {
+  private readonly Argument<string> _nameArg;
+  private readonly Option<bool> _publicOpt;
+  private readonly Option<string> _descOpt;
+
   public CreateRepoCommand() : base("createrepo", "Create GitHub repo (smart: new folder or existing)")
   {
-    var nameArg = new Argument<string>("name")
+    _nameArg = new Argument<string>("name")
     {
       Description = "Repository name"
     };
-    var publicOpt = new Option<bool>("--public", () => false, "Create public repository (default: private)");
-    var descOpt = new Option<string>("--description", () => "", "Repository description");
-    AddArgument(nameArg);
-    AddOption(publicOpt);
-    AddOption(descOpt);
-    this.SetHandler((string name, bool isPublic, string description) =>
+    _publicOpt = new Option<bool>("--public")
     {
+      Description = "Create public repository (default: private)",
+      DefaultValueFactory = _ => false
+    };
+    _descOpt = new Option<string>("--description")
+    {
+      Description = "Repository description",
+      DefaultValueFactory = _ => ""
+    };
+
+    Add(_nameArg);
+    Add(_publicOpt);
+    Add(_descOpt);
+
+    SetAction(parseResult =>
+    {
+      var name = parseResult.GetValue(_nameArg);
+      var isPublic = parseResult.GetValue(_publicOpt);
+      var description = parseResult.GetValue(_descOpt);
+
       var repoPath = Path.Combine(Directory.GetCurrentDirectory(), name);
       var folderExists = Directory.Exists(repoPath);
 
@@ -113,20 +143,28 @@ internal sealed class CreateRepoCommand : Command
         Console.WriteLine("Make sure you're authenticated with GitHub CLI: gh auth login");
       }
       return Task.CompletedTask;
-    }, nameArg, publicOpt, descOpt);
+    });
   }
 }
 
 internal sealed class AutoCommitCommand : Command
 {
+  private readonly Argument<string> _pathArg;
+
   public AutoCommitCommand() : base("autocommit", "Watch and auto-commit + push changes")
   {
-    var pathArg = new Argument<string>("path", () => ".")
+    _pathArg = new Argument<string>("path")
     {
-      Description = "Path to watch"
+      Description = "Path to watch",
+      DefaultValueFactory = _ => "."
     };
-    AddArgument(pathArg);
-    this.SetHandler(async (string path) => { await AutoCommitAndPushAsync(path); }, pathArg);
+    Add(_pathArg);
+
+    SetAction(async parseResult =>
+    {
+      var path = parseResult.GetValue(_pathArg);
+      await AutoCommitAndPushAsync(path);
+    });
   }
 
   private static async Task AutoCommitAndPushAsync(string path)
@@ -270,7 +308,7 @@ internal sealed class AutoCommitCommand : Command
 
 #if DEBUG
       var beforeCommitHash = gitService.GetCurrentCommitHash();
-      Console.WriteLine($"[DEBUG] {fileName}: Before commit hash: {beforeCommitHash[..8]}...");
+      Console.WriteLine($"[DEBUG] {fileName}: Before commit hash: {beforeCommitHash?[..8]}...");
 #else
       var beforeCommitHash = gitService.GetCurrentCommitHash();
 #endif
@@ -278,7 +316,7 @@ internal sealed class AutoCommitCommand : Command
       gitService.AddAndCommit($"Auto commit: {fileName}");
 
       var afterCommitHash = gitService.GetCurrentCommitHash();
-      LogDebug($"{fileName}: After commit hash: {afterCommitHash[..8]}...");
+      LogDebug($"{fileName}: After commit hash: {afterCommitHash?[..8]}...");
 
       if (beforeCommitHash != afterCommitHash)
       {
@@ -339,12 +377,20 @@ internal sealed class AutoCommitCommand : Command
 
 internal sealed class WatchCommand : Command
 {
+  private readonly Argument<string> _pathArg;
+
   public WatchCommand() : base("watch", "Watch folder for changes")
   {
-    var pathArg = new Argument<string>("path", () => ".", "Path to watch");
-    AddArgument(pathArg);
-    this.SetHandler((string path) =>
+    _pathArg = new Argument<string>("path")
     {
+      Description = "Path to watch",
+      DefaultValueFactory = _ => "."
+    };
+    Add(_pathArg);
+
+    SetAction(parseResult =>
+    {
+      var path = parseResult.GetValue(_pathArg);
       var agent = new SimpleBoxAgent(path);
       Console.CancelKeyPress += (s, e) =>
       {
@@ -354,18 +400,26 @@ internal sealed class WatchCommand : Command
       };
       agent.Start();
       return Task.CompletedTask;
-    }, pathArg);
+    });
   }
 }
 
 internal sealed class MonitorCommand : Command
 {
+  private readonly Argument<string> _pathArg;
+
   public MonitorCommand() : base("monitor", "Monitor for unpushed commits")
   {
-    var pathArg = new Argument<string>("path", () => ".", "Path to monitor");
-    AddArgument(pathArg);
-    this.SetHandler(async (string path) =>
+    _pathArg = new Argument<string>("path")
     {
+      Description = "Path to monitor",
+      DefaultValueFactory = _ => "."
+    };
+    Add(_pathArg);
+
+    SetAction(async parseResult =>
+    {
+      var path = parseResult.GetValue(_pathArg);
       var gitService = new SimpleGitService(path);
 
       if (!gitService.IsGitRepository())
@@ -399,18 +453,26 @@ internal sealed class MonitorCommand : Command
       };
 
       await timer.StartAsync();
-    }, pathArg);
+    });
   }
 }
 
 internal sealed class StatusCommand : Command
 {
+  private readonly Argument<string> _pathArg;
+
   public StatusCommand() : base("status", "Show repository status")
   {
-    var pathArg = new Argument<string>("path", () => ".", "Path to check status");
-    AddArgument(pathArg);
-    this.SetHandler((string path) =>
+    _pathArg = new Argument<string>("path")
     {
+      Description = "Path to check status",
+      DefaultValueFactory = _ => "."
+    };
+    Add(_pathArg);
+
+    SetAction(parseResult =>
+    {
+      var path = parseResult.GetValue(_pathArg);
       var statusService = new SimpleGitService(path);
       if (!statusService.IsGitRepository())
       {
@@ -435,18 +497,26 @@ internal sealed class StatusCommand : Command
         Console.WriteLine($"Staged: {status.Staged.Count} files");
       }
       return Task.CompletedTask;
-    }, pathArg);
+    });
   }
 }
 
 internal sealed class ListCommand : Command
 {
+  private readonly Argument<string> _pathArg;
+
   public ListCommand() : base("list", "List tracked files")
   {
-    var pathArg = new Argument<string>("path", () => ".", "Path to list files");
-    AddArgument(pathArg);
-    this.SetHandler((string path) =>
+    _pathArg = new Argument<string>("path")
     {
+      Description = "Path to list files",
+      DefaultValueFactory = _ => "."
+    };
+    Add(_pathArg);
+
+    SetAction(parseResult =>
+    {
+      var path = parseResult.GetValue(_pathArg);
       var listService = new SimpleGitService(path);
       if (!listService.IsGitRepository())
       {
@@ -456,18 +526,26 @@ internal sealed class ListCommand : Command
 
       listService.ListFiles();
       return Task.CompletedTask;
-    }, pathArg);
+    });
   }
 }
 
 internal sealed class SyncCommand : Command
 {
+  private readonly Argument<string> _pathArg;
+
   public SyncCommand() : base("sync", "Commit and sync changes")
   {
-    var pathArg = new Argument<string>("path", () => ".", "Path to sync");
-    AddArgument(pathArg);
-    this.SetHandler((string path) =>
+    _pathArg = new Argument<string>("path")
     {
+      Description = "Path to sync",
+      DefaultValueFactory = _ => "."
+    };
+    Add(_pathArg);
+
+    SetAction(parseResult =>
+    {
+      var path = parseResult.GetValue(_pathArg);
       var syncService = new SimpleGitService(path);
       if (!syncService.IsGitRepository())
       {
@@ -503,7 +581,7 @@ internal sealed class SyncCommand : Command
       }
 
       return Task.CompletedTask;
-    }, pathArg);
+    });
   }
 }
 
@@ -526,6 +604,7 @@ internal static class Program
       new SyncCommand()
     };
 
-    return await root.InvokeAsync(args);
+    var parseResult = root.Parse(args);
+    return await parseResult.InvokeAsync();
   }
 }
