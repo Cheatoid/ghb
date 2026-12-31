@@ -64,6 +64,9 @@ bld/
 # JetBrains IDE cache/options directory
 .idea/
 
+# Zed
+.zed/
+
 # Uncomment if you have tasks that create the project's static files in wwwroot
 #wwwroot/
 
@@ -94,8 +97,6 @@ BenchmarkDotNet.Artifacts/
 # .NET Core
 project.lock.json
 project.fragment.lock.json
-artifacts/
-.artifacts/
 
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt
@@ -439,7 +440,4 @@ FodyWeavers.xsd
 *.msp
 
 # Custom
-/.nupkg/
-
-# Zed
-.zed/
+/nupkg/
